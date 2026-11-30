@@ -193,3 +193,50 @@ ALLOWED_HOSTS = [
     "localhost",
     "127.0.0.1",
 ]
+
+
+
+
+import os
+
+IS_VERCEL = bool(os.environ.get("VERCEL"))
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "verbose": {
+            "format": "[{levelname}] {asctime} {module}: {message}",
+            "style": "{",
+        },
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "verbose",
+        },
+        # Only configure file handler locally when not on Vercel
+        **(
+            {}
+            if IS_VERCEL
+            else {
+                "file": {
+                    "class": "logging.FileHandler",
+                    "filename": os.path.join(BASE_DIR, "logs", "portal.log"),
+                    "formatter": "verbose",
+                }
+            }
+        ),
+    },
+    "root": {
+        "handlers": ["console"] if IS_VERCEL else ["console", "file"],
+        "level": "INFO",
+    },
+    "loggers": {
+        "django": {
+            "handlers": ["console"] if IS_VERCEL else ["console", "file"],
+            "level": os.environ.get("DJANGO_LOG_LEVEL", "INFO"),
+            "propagate": False,
+        },
+    },
+}
