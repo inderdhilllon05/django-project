@@ -130,3 +130,4 @@
 [2026-11-30 16:36:46,549] INFO django.server: "POST /accounts/login/ HTTP/1.1" 302 0
 [2026-11-30 16:36:46,570] INFO django.server: "GET /dashboard/ HTTP/1.1" 302 0
 [2026-11-30 16:36:46,634] INFO django.server: "GET /dashboard/company/ HTTP/1.1" 200 10505
+[2026-11-30 16:51:53,792] INFO django.utils.autoreload: Watching for file changes with StatReloader
