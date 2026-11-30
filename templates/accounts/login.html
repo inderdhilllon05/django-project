@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Sign In | {{ portal_title }}{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+  <div class="card">
+    <div class="page-header" style="margin-bottom:1rem;">
+      <div>
+        <h1>Sign In to SkillBridge</h1>
+        <p class="page-subtitle">Access your Student, Industry Partner, or University Admin workspace.</p>
+      </div>
+    </div>
+
+    <form method="post" class="form-grid" novalidate>
+      {% csrf_token %}
+      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+
+      {% if form.non_field_errors %}
+        <div class="alert alert-error">{{ form.non_field_errors }}</div>
+      {% endif %}
+
+      <div class="field">
+        <label for="{{ form.username.id_for_label }}">{{ form.username.label }}</label>
+        {{ form.username }}
+        {% if form.username.errors %}<ul class="field-errors">{{ form.username.errors }}</ul>{% endif %}
+      </div>
+
+      <div class="field">
+        <label for="{{ form.password.id_for_label }}">Password</label>
+        {{ form.password }}
+        {% if form.password.errors %}<ul class="field-errors">{{ form.password.errors }}</ul>{% endif %}
+      </div>
+
+      <button type="submit" class="btn btn-primary">Sign In</button>
+    </form>
+
+    <div class="demo-box">
+      <strong style="font-size:0.88rem;">Quick Demo Accounts (for Evaluation &amp; Testing)</strong>
+      <p class="small muted" style="margin:0.25rem 0 0;">Click a role below to fill its username and password, then click Sign In.</p>
+      <div class="demo-btns">
+        <button type="button" class="btn btn-sm btn-outline" data-demo-user="sanjeet_student" data-demo-pass="Portal@123">
+          Student (Sanjeet)
+        </button>
+        <button type="button" class="btn btn-sm btn-outline" data-demo-user="techvista_hr" data-demo-pass="Portal@123">
+          Company (TechVista)
+        </button>
+        <button type="button" class="btn btn-sm btn-outline" data-demo-user="placement_admin" data-demo-pass="Admin@123">
+          University Admin
+        </button>
+      </div>
+    </div>
+
+    <p class="small muted mt-2" style="margin-bottom:0;">
+      New to the portal? <a href="{% url 'accounts:register' %}">Create a Student or Company account</a>.
+    </p>
+  </div>
+</div>
+{% endblock %}

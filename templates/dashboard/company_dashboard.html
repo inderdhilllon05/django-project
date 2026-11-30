@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+{% block title %}Company Dashboard | {{ portal_title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ company.company_name }}</h1>
+    <p class="page-subtitle">
+      {{ company.industry_type }} &bull; {{ company.headquarters|default:"Location not set" }}
+      {% if company.is_approved %}
+        &bull; <span class="badge badge-emerald">Verified Industry Partner</span>
+      {% else %}
+        &bull; <span class="badge badge-amber">Pending University Verification</span>
+      {% endif %}
+    </p>
+  </div>
+  <div class="flex-gap">
+    <a href="{% url 'opportunities:create_internship' %}" class="btn btn-teal">+ Post Internship</a>
+    <a href="{% url 'opportunities:create_job' %}" class="btn btn-primary">+ Post Placement Job</a>
+    <a href="{% url 'opportunities:company_applications' %}" class="btn btn-outline">Review Applicants</a>
+  </div>
+</div>
+
+<div class="grid-4 mb-3">
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Internships</div>
+      <div class="kpi-value">{{ internships|length }}</div>
+      <div class="kpi-note">Posted by your team</div>
+    </div>
+    <div class="kpi-icon tone-teal">IN</div>
+  </div>
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Placement Jobs</div>
+      <div class="kpi-value">{{ jobs|length }}</div>
+      <div class="kpi-note">Full-time &amp; PPO roles</div>
+    </div>
+    <div class="kpi-icon tone-indigo">JB</div>
+  </div>
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Applicants</div>
+      <div class="kpi-value">{{ funnel.total|default:0 }}</div>
+      <div class="kpi-note">{{ funnel.shortlisted|default:0 }} shortlisted / interview</div>
+    </div>
+    <div class="kpi-icon tone-amber">AP</div>
+  </div>
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Selected Candidates</div>
+      <div class="kpi-value">{{ funnel.selected|default:0 }}</div>
+      <div class="kpi-note">Offers extended</div>
+    </div>
+    <div class="kpi-icon tone-emerald">OF</div>
+  </div>
+</div>
+
+<div class="grid-2 mb-3">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Your Internship Postings</h2>
+      <a href="{% url 'opportunities:create_internship' %}" class="small">+ New Internship</a>
+    </div>
+    {% if internships %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Role</th>
+              <th>Applicants</th>
+              <th>Deadline</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in internships %}
+              <tr>
+                <td>
+                  <a href="{% url 'opportunities:internship_detail' item.pk %}"><strong>{{ item.title }}</strong></a>
+                  <div class="small muted">&#8377;{{ item.stipend_per_month }}/mo &bull; {{ item.duration_months }} mos</div>
+                </td>
+                <td><span class="badge badge-indigo">{{ item.applicant_count }}</span></td>
+                <td class="small">{{ item.application_deadline|date:"d M Y" }}</td>
+                <td>
+                  <span class="badge {% if item.is_open %}badge-emerald{% else %}badge-slate{% endif %}">
+                    {% if item.is_open %}Open{% else %}Paused / Closed{% endif %}
+                  </span>
+                </td>
+                <td>
+                  <div class="flex-gap">
+                    <a href="{% url 'opportunities:edit_internship' item.pk %}" class="btn btn-sm btn-outline">Edit</a>
+                    <form method="post" action="{% url 'opportunities:toggle_internship' item.pk %}" style="margin:0;">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-sm btn-outline">{% if item.is_active %}Pause{% else %}Activate{% endif %}</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="small muted">No internships posted yet.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Your Placement Job Postings</h2>
+      <a href="{% url 'opportunities:create_job' %}" class="small">+ New Job</a>
+    </div>
+    {% if jobs %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Role</th>
+              <th>Applicants</th>
+              <th>CTC</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in jobs %}
+              <tr>
+                <td>
+                  <a href="{% url 'opportunities:job_detail' item.pk %}"><strong>{{ item.title }}</strong></a>
+                  <div class="small muted">Deadline {{ item.application_deadline|date:"d M Y" }}</div>
+                </td>
+                <td><span class="badge badge-indigo">{{ item.applicant_count }}</span></td>
+                <td><strong>{{ item.salary_lpa }} LPA</strong></td>
+                <td>
+                  <span class="badge {% if item.is_open %}badge-emerald{% else %}badge-slate{% endif %}">
+                    {% if item.is_open %}Open{% else %}Paused / Closed{% endif %}
+                  </span>
+                </td>
+                <td>
+                  <div class="flex-gap">
+                    <a href="{% url 'opportunities:edit_job' item.pk %}" class="btn btn-sm btn-outline">Edit</a>
+                    <form method="post" action="{% url 'opportunities:toggle_job' item.pk %}" style="margin:0;">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-sm btn-outline">{% if item.is_active %}Pause{% else %}Activate{% endif %}</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="small muted">No placement jobs posted yet.</p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Top Skill-Matched Applicants</h2>
+      <p class="small muted" style="margin:0.15rem 0 0;">Automatically sorted by Skill Match % so you can shortlist top candidates faster.</p>
+    </div>
+    <a href="{% url 'opportunities:company_applications' %}" class="btn btn-sm btn-primary">Open Full Shortlisting Console</a>
+  </div>
+  {% if recent_applications %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Candidate</th>
+            <th>Role Applied</th>
+            <th>CGPA</th>
+            <th>Skill Match</th>
+            <th>Status</th>
+            <th>Profile &amp; CV</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for app in recent_applications %}
+            <tr>
+              <td>
+                <strong>{{ app.student.user.full_name }}</strong>
+                <div class="small muted">{{ app.student.roll_number }} &bull; {{ app.student.branch }}</div>
+              </td>
+              <td>{{ app.opportunity.title }}</td>
+              <td><strong>{{ app.student.cgpa }}</strong></td>
+              <td><span class="badge badge-indigo">{{ app.match_score_snapshot }}%</span></td>
+              <td><span class="badge badge-slate">{{ app.get_status_display }}</span></td>
+              <td>
+                <div class="flex-gap">
+                  <a href="{% url 'profiles:student_detail' app.student.pk %}" class="btn btn-sm btn-outline">Profile</a>
+                  {% if app.student.resume %}
+                    <a href="{% url 'profiles:download_resume' app.student.pk %}" class="btn btn-sm btn-outline" target="_blank">PDF</a>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="small muted">No applications received yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

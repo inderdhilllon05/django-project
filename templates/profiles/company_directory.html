@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Industry Partners | {{ portal_title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Collaborating Industry Partners</h1>
+    <p class="page-subtitle">Explore verified organizations offering internships, skill pathways, and campus placements.</p>
+  </div>
+</div>
+
+<form method="get" class="filter-bar">
+  <div class="field">
+    <label for="id_q">Search Company</label>
+    <input type="text" id="id_q" name="q" value="{{ query }}" placeholder="Company name...">
+  </div>
+  <div class="field">
+    <label for="id_industry">Industry</label>
+    <select id="id_industry" name="industry">
+      <option value="">All Industries</option>
+      {% for val, label in industries %}
+        <option value="{{ val }}" {% if selected_industry == val %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button type="submit" class="btn btn-primary">Filter</button>
+  <a href="{% url 'profiles:company_directory' %}" class="btn btn-outline">Reset</a>
+</form>
+
+<div class="grid-3">
+  {% for comp in companies %}
+    <div class="card card-hover">
+      <div class="flex-between mb-1">
+        <span class="badge badge-indigo">{{ comp.industry_type }}</span>
+        <span class="badge badge-emerald">Verified</span>
+      </div>
+      <h3 class="card-title"><a href="{% url 'profiles:company_detail' comp.pk %}">{{ comp.company_name }}</a></h3>
+      <div class="small muted mb-1">{{ comp.headquarters|default:"India" }}{% if comp.company_size %} &bull; {{ comp.company_size }}{% endif %}</div>
+      <p class="small muted">{{ comp.description|truncatewords:24|default:"Collaborating industry partner." }}</p>
+      <a href="{% url 'profiles:company_detail' comp.pk %}" class="btn btn-sm btn-outline mt-1">View Profile &amp; Roles</a>
+    </div>
+  {% empty %}
+    <div class="card"><p class="muted">No matching verified companies found.</p></div>
+  {% endfor %}
+</div>
+{% endblock %}

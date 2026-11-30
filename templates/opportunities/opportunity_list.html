@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Internships &amp; Placement Jobs | {{ portal_title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Internships &amp; Campus Placement Opportunities</h1>
+    <p class="page-subtitle">Filter roles by skill stack, work mode, or best personalized Skill Match %.</p>
+  </div>
+  {% if user.is_authenticated and user.is_company %}
+    <div class="flex-gap">
+      <a href="{% url 'opportunities:create_internship' %}" class="btn btn-teal">+ Post Internship</a>
+      <a href="{% url 'opportunities:create_job' %}" class="btn btn-primary">+ Post Job</a>
+    </div>
+  {% endif %}
+</div>
+
+<form method="get" class="filter-bar">
+  <div class="field" style="flex:2 1 220px;">
+    <label for="id_q">Keyword / Company / Skill</label>
+    <input type="text" id="id_q" name="q" value="{{ query }}" placeholder="e.g., Django, Python, Cloud, Data...">
+  </div>
+  <div class="field">
+    <label for="id_type">Opportunity Type</label>
+    <select id="id_type" name="type">
+      <option value="all" {% if opp_type == 'all' %}selected{% endif %}>All Opportunities</option>
+      <option value="internship" {% if opp_type == 'internship' %}selected{% endif %}>Internships Only</option>
+      <option value="job" {% if opp_type == 'job' %}selected{% endif %}>Placement Jobs Only</option>
+    </select>
+  </div>
+  <div class="field">
+    <label for="id_mode">Work Mode</label>
+    <select id="id_mode" name="mode">
+      <option value="">Any Mode</option>
+      {% for val, label in work_modes %}
+        <option value="{{ val }}" {% if selected_mode == val %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="id_skill">Required Skill</label>
+    <select id="id_skill" name="skill">
+      <option value="">Any Skill</option>
+      {% for sk in skills %}
+        <option value="{{ sk.id }}" {% if selected_skill == sk.id|stringformat:"s" %}selected{% endif %}>{{ sk.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="id_sort">Sort By</label>
+    <select id="id_sort" name="sort">
+      {% if user.is_authenticated and user.is_student %}
+        <option value="match" {% if sort_by == 'match' %}selected{% endif %}>Best Skill Match</option>
+      {% endif %}
+      <option value="newest" {% if sort_by == 'newest' %}selected{% endif %}>Newest First</option>
+      <option value="deadline" {% if sort_by == 'deadline' %}selected{% endif %}>Closing Soonest</option>
+    </select>
+  </div>
+  <button type="submit" class="btn btn-primary">Search</button>
+  <a href="{% url 'opportunities:list' %}" class="btn btn-outline">Reset</a>
+</form>
+
+<div class="grid-2">
+  {% for card in cards %}
+    {% with opp=card.opportunity m=card.match %}
+    <div class="card card-hover" style="display:flex;flex-direction:column;justify-content:space-between;gap:0.9rem;">
+      <div>
+        <div class="flex-between mb-1">
+          <div class="flex-gap">
+            <span class="badge {% if opp.opportunity_type == 'internship' %}badge-teal{% else %}badge-indigo{% endif %}">
+              {{ opp.opportunity_type|title }}
+            </span>
+            <span class="badge badge-slate">{{ opp.get_work_mode_display }}</span>
+            {% if card.is_applied %}
+              <span class="badge badge-emerald">Applied</span>
+            {% endif %}
+          </div>
+          {% if opp.opportunity_type == 'internship' %}
+            <strong style="color:var(--teal);">&#8377;{{ opp.stipend_per_month }}/mo</strong>
+          {% else %}
+            <strong style="color:var(--primary);">{{ opp.salary_lpa }} LPA</strong>
+          {% endif %}
+        </div>
+
+        <div class="flex-between" style="align-items:flex-start;">
+          <div>
+            <h3 style="margin:0.2rem 0;font-size:1.12rem;">
+              {% if opp.opportunity_type == 'internship' %}
+                <a href="{% url 'opportunities:internship_detail' opp.pk %}">{{ opp.title }}</a>
+              {% else %}
+                <a href="{% url 'opportunities:job_detail' opp.pk %}">{{ opp.title }}</a>
+              {% endif %}
+            </h3>
+            <div class="small muted">
+              <a href="{% url 'profiles:company_detail' opp.company.pk %}" style="color:inherit;font-weight:600;">{{ opp.company.company_name }}</a>
+              &bull; {{ opp.location }}
+            </div>
+          </div>
+          {% if m %}
+            {% include "partials/match_ring.html" with score=m.score tone=m.tone %}
+          {% endif %}
+        </div>
+
+        <p class="small muted mt-1">{{ opp.description|truncatewords:24 }}</p>
+
+        <div class="pills-wrap mt-1">
+          {% for sk in opp.required_skills.all %}
+            <span class="skill-pill">{{ sk.name }}</span>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="flex-between small" style="padding-top:0.75rem;border-top:1px solid var(--border);">
+        <span class="muted">
+          Min CGPA: <strong>{{ opp.min_cgpa }}</strong> &bull;
+          Openings: <strong>{{ opp.openings }}</strong> &bull;
+          Closes {{ opp.application_deadline|date:"d M Y" }}
+        </span>
+        {% if opp.opportunity_type == 'internship' %}
+          <a href="{% url 'opportunities:internship_detail' opp.pk %}" class="btn btn-sm btn-primary">View Details</a>
+        {% else %}
+          <a href="{% url 'opportunities:job_detail' opp.pk %}" class="btn btn-sm btn-primary">View Details</a>
+        {% endif %}
+      </div>
+    </div>
+    {% endwith %}
+  {% empty %}
+    <div class="card" style="grid-column:1/-1;">
+      <p class="muted">No active internships or jobs matched your filters.</p>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

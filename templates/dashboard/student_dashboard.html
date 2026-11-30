@@ -1,0 +1,231 @@
+{% extends "base.html" %}
+{% block title %}Student Dashboard | {{ portal_title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Welcome, {{ request.user.full_name }}</h1>
+    <p class="page-subtitle">
+      {{ student.roll_number }} &bull; {{ student.course }} ({{ student.branch }}) &bull; Sem {{ student.semester }} &bull; CGPA <strong>{{ student.cgpa }}</strong>
+    </p>
+  </div>
+  <div class="flex-gap">
+    <a href="{% url 'skills:matrix' %}" class="btn btn-outline">Manage Skills</a>
+    <a href="{% url 'skills:gap_explorer' %}" class="btn btn-teal">Skill Gap Analyzer</a>
+    <a href="{% url 'opportunities:list' %}" class="btn btn-primary">Explore Roles</a>
+  </div>
+</div>
+
+<div class="grid-4 mb-3">
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Industry Readiness</div>
+      <div class="kpi-value">{{ readiness.readiness_score }}%</div>
+      <div class="kpi-note">Avg Top Match: {{ readiness.avg_top_match }}%</div>
+    </div>
+    <div class="kpi-icon tone-indigo">IR</div>
+  </div>
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Mapped Skills</div>
+      <div class="kpi-value">{{ student_skills|length }}</div>
+      <div class="kpi-note">{{ certifications|length }} certifications</div>
+    </div>
+    <div class="kpi-icon tone-teal">SK</div>
+  </div>
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Applications</div>
+      <div class="kpi-value">{{ app_stats.total|default:0 }}</div>
+      <div class="kpi-note">{{ app_stats.shortlisted|default:0 }} shortlisted / interview</div>
+    </div>
+    <div class="kpi-icon tone-amber">AP</div>
+  </div>
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Profile &amp; Resume</div>
+      <div class="kpi-value">{{ student.profile_completeness }}%</div>
+      <div class="kpi-note">{% if student.resume %}PDF Resume Ready{% else %}Resume Missing{% endif %}</div>
+    </div>
+    <div class="kpi-icon tone-emerald">CV</div>
+  </div>
+</div>
+
+<div class="grid-main-side">
+  <div>
+    <div class="card mb-3">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Smart-Matched Internships &amp; Placement Roles</h2>
+          <p class="small muted" style="margin:0.15rem 0 0;">Ranked automatically by your Skill Matrix &amp; proficiency levels.</p>
+        </div>
+        <a href="{% url 'skills:gap_explorer' %}" class="small">Full Gap Explorer &rarr;</a>
+      </div>
+
+      {% if readiness.top_matches %}
+        <div class="form-grid">
+          {% for item in readiness.top_matches %}
+            {% with opp=item.opportunity m=item.match %}
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:0.95rem;border:1px solid var(--border);border-radius:12px;">
+              <div style="min-width:0;flex:1;">
+                <div class="flex-gap mb-1">
+                  <span class="badge {% if opp.opportunity_type == 'internship' %}badge-teal{% else %}badge-indigo{% endif %}">
+                    {{ opp.opportunity_type|title }}
+                  </span>
+                  <span class="badge badge-{{ m.tone }}">{{ m.label }}</span>
+                  {% if not m.cgpa_eligible %}
+                    <span class="badge badge-rose">Min CGPA {{ opp.min_cgpa }}</span>
+                  {% endif %}
+                </div>
+                <strong style="font-size:1.02rem;">
+                  {% if opp.opportunity_type == 'internship' %}
+                    <a href="{% url 'opportunities:internship_detail' opp.pk %}">{{ opp.title }}</a>
+                  {% else %}
+                    <a href="{% url 'opportunities:job_detail' opp.pk %}">{{ opp.title }}</a>
+                  {% endif %}
+                </strong>
+                <div class="small muted">{{ opp.company.company_name }} &bull; {{ opp.location }} &bull; Deadline {{ opp.application_deadline|date:"d M Y" }}</div>
+                <div class="pills-wrap mt-1">
+                  {% for matched in m.matched_required|slice:":4" %}
+                    <span class="skill-pill matched">&#10003; {{ matched.skill.name }}</span>
+                  {% endfor %}
+                  {% for missing in m.missing_required|slice:":3" %}
+                    <span class="skill-pill missing">+ Learn {{ missing.name }}</span>
+                  {% endfor %}
+                </div>
+              </div>
+              {% include "partials/match_ring.html" with score=m.score tone=m.tone %}
+            </div>
+            {% endwith %}
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="muted small">No open opportunities currently available.</p>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Recent Applications</h2>
+        <a href="{% url 'opportunities:my_applications' %}" class="small">View all &rarr;</a>
+      </div>
+      {% if recent_apps %}
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Opportunity</th>
+                <th>Company</th>
+                <th>Match</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for app in recent_apps %}
+                <tr>
+                  <td>
+                    {% if app.internship %}
+                      <a href="{% url 'opportunities:internship_detail' app.internship.pk %}"><strong>{{ app.internship.title }}</strong></a>
+                    {% else %}
+                      <a href="{% url 'opportunities:job_detail' app.job.pk %}"><strong>{{ app.job.title }}</strong></a>
+                    {% endif %}
+                    <div class="small muted">{{ app.get_opportunity_type_display }}</div>
+                  </td>
+                  <td>{{ app.opportunity.company.company_name }}</td>
+                  <td><strong>{{ app.match_score_snapshot }}%</strong></td>
+                  <td>
+                    <span class="badge {% if app.status == 'selected' %}badge-emerald{% elif app.status == 'shortlisted' or app.status == 'interview_scheduled' %}badge-indigo{% elif app.status == 'rejected' or app.status == 'withdrawn' %}badge-rose{% else %}badge-slate{% endif %}">
+                      {{ app.get_status_display }}
+                    </span>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="small muted">You haven't applied to any internships or jobs yet. Explore matched opportunities above!</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="form-grid">
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">Top High-Impact Skill Gaps</h3>
+        <a href="{% url 'skills:matrix' %}" class="small">+ Add Skills</a>
+      </div>
+      {% if readiness.recommended_skills %}
+        <p class="small muted" style="margin-top:0;">Learning these in-demand skills unlocks more open campus opportunities:</p>
+        <div class="form-grid" style="gap:0.65rem;">
+          {% for rec in readiness.recommended_skills %}
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:0.65rem 0.8rem;background:var(--surface-alt);border:1px solid var(--border);border-radius:10px;">
+              <div>
+                <strong>{{ rec.skill.name }}</strong>
+                <div class="small muted">{{ rec.skill.get_category_display }}</div>
+              </div>
+              <span class="badge badge-rose">+{{ rec.unlock_count }} roles</span>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="small muted">Great job! Your current skills cover the required stacks across open listings.</p>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">Your Skill Matrix</h3>
+        <a href="{% url 'skills:matrix' %}" class="small">Edit</a>
+      </div>
+      {% if student_skills %}
+        <div class="form-grid" style="gap:0.7rem;">
+          {% for link in student_skills|slice:":8" %}
+            <div>
+              <div class="flex-between small" style="margin-bottom:0.25rem;">
+                <strong>{{ link.skill.name }}{% if link.is_verified %} &#10003;{% endif %}</strong>
+                <span class="muted">{{ link.get_proficiency_display }}</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" style="width:{{ link.proficiency_percent }}%;"></div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="small muted">Add your programming languages, frameworks, and tools to get smart recommendations.</p>
+        <a href="{% url 'skills:matrix' %}" class="btn btn-sm btn-primary">Add Skills Now</a>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">Resume &amp; Academic Card</h3>
+        <a href="{% url 'profiles:edit_student_profile' %}" class="small">Update</a>
+      </div>
+      <div class="small">
+        <div class="flex-between mb-1">
+          <span class="muted">Placement Status</span>
+          <span class="badge badge-indigo">{{ student.get_placement_status_display }}</span>
+        </div>
+        <div class="flex-between mb-1">
+          <span class="muted">Profile Completeness</span>
+          <strong>{{ student.profile_completeness }}%</strong>
+        </div>
+        <div class="progress-track mb-2">
+          <div class="progress-fill emerald" style="width:{{ student.profile_completeness }}%;"></div>
+        </div>
+        {% if student.resume %}
+          <a href="{% url 'profiles:download_resume' student.pk %}" class="btn btn-sm btn-outline" target="_blank">
+            View Uploaded PDF Resume
+          </a>
+        {% else %}
+          <a href="{% url 'profiles:edit_student_profile' %}" class="btn btn-sm btn-primary">
+            Upload PDF Resume
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

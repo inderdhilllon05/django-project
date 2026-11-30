@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block title %}My Profile &amp; Resume | {{ portal_title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Student Academic Profile &amp; PDF Resume</h1>
+    <p class="page-subtitle">Keep your academic record, portfolio links, and PDF resume current for campus recruiters.</p>
+  </div>
+  <div class="flex-gap">
+    <a href="{% url 'profiles:student_detail' profile.pk %}" class="btn btn-outline">Preview Public Portfolio</a>
+    <a href="{% url 'skills:matrix' %}" class="btn btn-teal">Manage Skills &rarr;</a>
+  </div>
+</div>
+
+<div class="grid-sidebar">
+  <div class="card">
+    <h2 class="card-title mb-1">Profile Completeness</h2>
+    <div class="flex-between small mb-1">
+      <span class="muted">Completion Score</span>
+      <strong>{{ profile.profile_completeness }}%</strong>
+    </div>
+    <div class="progress-track mb-2">
+      <div class="progress-fill emerald" style="width:{{ profile.profile_completeness }}%;"></div>
+    </div>
+
+    <div class="small" style="display:grid;gap:0.55rem;">
+      <div><strong>Roll No:</strong> {{ profile.roll_number }}</div>
+      <div><strong>Branch:</strong> {{ profile.branch }}</div>
+      <div><strong>CGPA:</strong> {{ profile.cgpa }}</div>
+      <div><strong>Status:</strong> <span class="badge badge-indigo">{{ profile.get_placement_status_display }}</span></div>
+      <div>
+        <strong>Resume:</strong>
+        {% if profile.resume %}
+          <div class="mt-1">
+            <a href="{% url 'profiles:download_resume' profile.pk %}" class="btn btn-sm btn-outline" target="_blank">
+              Open {{ profile.resume_filename }}
+            </a>
+          </div>
+        {% else %}
+          <span class="badge badge-amber">Not Uploaded</span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <form method="post" enctype="multipart/form-data" class="form-grid" novalidate>
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <div class="alert alert-error">{{ form.non_field_errors }}</div>
+      {% endif %}
+
+      <div class="form-row-2">
+        <div class="field">
+          <label for="{{ form.full_name.id_for_label }}">Full Name</label>
+          {{ form.full_name }}
+          {% if form.full_name.errors %}<ul class="field-errors">{{ form.full_name.errors }}</ul>{% endif %}
+        </div>
+        <div class="field">
+          <label for="{{ form.phone.id_for_label }}">Phone</label>
+          {{ form.phone }}
+          {% if form.phone.errors %}<ul class="field-errors">{{ form.phone.errors }}</ul>{% endif %}
+        </div>
+      </div>
+
+      <div class="form-row-2">
+        <div class="field">
+          <label for="{{ form.roll_number.id_for_label }}">University Roll / Registration No.</label>
+          {{ form.roll_number }}
+          {% if form.roll_number.errors %}<ul class="field-errors">{{ form.roll_number.errors }}</ul>{% endif %}
+        </div>
+        <div class="field">
+          <label for="{{ form.placement_status.id_for_label }}">Placement Status</label>
+          {{ form.placement_status }}
+        </div>
+      </div>
+
+      <div class="form-row-2">
+        <div class="field">
+          <label for="{{ form.course.id_for_label }}">Course</label>
+          {{ form.course }}
+        </div>
+        <div class="field">
+          <label for="{{ form.branch.id_for_label }}">Branch / Specialization</label>
+          {{ form.branch }}
+        </div>
+      </div>
+
+      <div class="form-row-2">
+        <div class="field">
+          <label for="{{ form.semester.id_for_label }}">Current Semester</label>
+          {{ form.semester }}
+        </div>
+        <div class="field">
+          <label for="{{ form.cgpa.id_for_label }}">CGPA (0 - 10)</label>
+          {{ form.cgpa }}
+          {% if form.cgpa.errors %}<ul class="field-errors">{{ form.cgpa.errors }}</ul>{% endif %}
+        </div>
+      </div>
+
+      <div class="form-row-2">
+        <div class="field">
+          <label for="{{ form.graduation_year.id_for_label }}">Graduation Year</label>
+          {{ form.graduation_year }}
+        </div>
+        <div class="field">
+          <label for="{{ form.resume.id_for_label }}">Upload Resume (PDF only, max 5 MB)</label>
+          {{ form.resume }}
+          {% if form.resume.errors %}<ul class="field-errors">{{ form.resume.errors }}</ul>{% endif %}
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="{{ form.headline.id_for_label }}">Career Headline</label>
+        {{ form.headline }}
+      </div>
+
+      <div class="field">
+        <label for="{{ form.bio.id_for_label }}">About / Project Highlights</label>
+        {{ form.bio }}
+      </div>
+
+      <div class="form-row-2">
+        <div class="field">
+          <label for="{{ form.github_url.id_for_label }}">GitHub URL</label>
+          {{ form.github_url }}
+        </div>
+        <div class="field">
+          <label for="{{ form.linkedin_url.id_for_label }}">LinkedIn URL</label>
+          {{ form.linkedin_url }}
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="{{ form.portfolio_url.id_for_label }}">Portfolio Website</label>
+        {{ form.portfolio_url }}
+      </div>
+
+      <div class="flex-gap">
+        <button type="submit" class="btn btn-primary">Save Profile &amp; Resume</button>
+        <a href="{% url 'dashboard:student_dashboard' %}" class="btn btn-outline">Back to Dashboard</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

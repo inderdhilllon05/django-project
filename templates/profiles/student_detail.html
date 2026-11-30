@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}{{ student.user.full_name }} | Student Portfolio{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ student.user.full_name }}</h1>
+    <p class="page-subtitle">
+      {{ student.roll_number }} &bull; {{ student.course }} in {{ student.branch }} &bull; Class of {{ student.graduation_year }}
+    </p>
+  </div>
+  <div class="flex-gap">
+    {% if student.resume %}
+      <a href="{% url 'profiles:download_resume' student.pk %}" class="btn btn-teal" target="_blank">Download PDF Resume</a>
+    {% endif %}
+    {% if is_owner %}
+      <a href="{% url 'profiles:edit_student_profile' %}" class="btn btn-primary">Edit Profile</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid-main-side">
+  <div>
+    <div class="card mb-3">
+      <h2 class="card-title">{{ student.headline|default:"Aspiring Software & Technology Professional" }}</h2>
+      <p class="muted mt-1">{{ student.bio|default:"No bio added yet."|linebreaksbr }}</p>
+
+      <div class="flex-gap mt-2">
+        <span class="badge badge-indigo">CGPA: {{ student.cgpa }}</span>
+        <span class="badge badge-teal">Semester {{ student.semester }}</span>
+        <span class="badge badge-emerald">{{ student.get_placement_status_display }}</span>
+        {% if student.github_url %}<a href="{{ student.github_url }}" target="_blank" class="btn btn-sm btn-outline">GitHub</a>{% endif %}
+        {% if student.linkedin_url %}<a href="{{ student.linkedin_url }}" target="_blank" class="btn btn-sm btn-outline">LinkedIn</a>{% endif %}
+        {% if student.portfolio_url %}<a href="{{ student.portfolio_url }}" target="_blank" class="btn btn-sm btn-outline">Portfolio</a>{% endif %}
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header">
+        <h2 class="card-title">Verified Technical Skill Matrix</h2>
+      </div>
+      {% if student.student_skills.all %}
+        <div class="grid-2">
+          {% for link in student.student_skills.all %}
+            <div style="padding:0.75rem;border:1px solid var(--border);border-radius:10px;">
+              <div class="flex-between">
+                <strong>{{ link.skill.name }}</strong>
+                {% if link.is_verified %}
+                  <span class="badge badge-emerald">Verified</span>
+                {% else %}
+                  <span class="badge badge-slate">{{ link.get_proficiency_display }}</span>
+                {% endif %}
+              </div>
+              <div class="small muted mb-1">{{ link.skill.get_category_display }} &bull; {{ link.years_experience }} yrs</div>
+              <div class="progress-track">
+                <div class="progress-fill" style="width:{{ link.proficiency_percent }}%;"></div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="small muted">No skills listed yet.</p>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Certifications</h2>
+      </div>
+      {% if student.certifications.all %}
+        <div class="form-grid">
+          {% for cert in student.certifications.all %}
+            <div style="padding:0.85rem;border:1px solid var(--border);border-radius:10px;">
+              <div class="flex-between">
+                <strong>{{ cert.title }}</strong>
+                <span class="small muted">{{ cert.issue_date|date:"M Y"|default:"" }}</span>
+              </div>
+              <div class="small muted">{{ cert.issuing_organization }}{% if cert.credential_id %} &bull; ID: {{ cert.credential_id }}{% endif %}</div>
+              {% if cert.skills.all %}
+                <div class="pills-wrap mt-1">
+                  {% for s in cert.skills.all %}
+                    <span class="skill-pill verified">{{ s.name }}</span>
+                  {% endfor %}
+                </div>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="small muted">No certifications recorded yet.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 class="card-title mb-2">Industry Readiness Summary</h3>
+    <div style="display:flex;align-items:center;gap:1rem;" class="mb-2">
+      {% include "partials/match_ring.html" with score=readiness.readiness_score tone="indigo" %}
+      <div class="small">
+        <strong>Overall Readiness Index</strong>
+        <div class="muted">Based on skills, certifications, CGPA, and active role alignment.</div>
+      </div>
+    </div>
+    <div class="small" style="display:grid;gap:0.45rem;">
+      <div><strong>Email:</strong> {{ student.user.email }}</div>
+      {% if student.user.phone %}<div><strong>Phone:</strong> {{ student.user.phone }}</div>{% endif %}
+      <div><strong>Profile Completeness:</strong> {{ student.profile_completeness }}%</div>
+      <div><strong>Avg Top Role Match:</strong> {{ readiness.avg_top_match }}%</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

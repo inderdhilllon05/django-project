@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% block title %}SkillBridge | Academia–Industry Collaboration Portal{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="hero-grid">
+    <div>
+      <span class="hero-eyebrow">INT253 Django Platform &bull; Academia &harr; Industry</span>
+      <h1>Bridge Academic Skills with Real Internships &amp; Campus Placements</h1>
+      <p>
+        A centralized skill-mapping and recruitment portal connecting university students,
+        industry partners, and placement administrators with weighted skill-gap analysis,
+        PDF resume management, and smart candidate shortlisting.
+      </p>
+      <div class="hero-cta">
+        {% if user.is_authenticated %}
+          <a href="{% url 'dashboard:home' %}" class="btn btn-teal">Open My Dashboard</a>
+          <a href="{% url 'opportunities:list' %}" class="btn btn-ghost-light">Browse Opportunities</a>
+        {% else %}
+          <a href="{% url 'accounts:register' %}?role=student" class="btn btn-teal">Student Sign Up</a>
+          <a href="{% url 'accounts:register' %}?role=company" class="btn btn-ghost-light">Recruit as Company</a>
+          <a href="{% url 'opportunities:list' %}" class="btn btn-ghost-light">Browse Open Roles</a>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="hero-panel">
+      <div class="hero-stat-grid">
+        <div class="hero-stat">
+          <strong>{{ stats.students }}</strong>
+          <span>Registered Students</span>
+        </div>
+        <div class="hero-stat">
+          <strong>{{ stats.companies }}</strong>
+          <span>Industry Partners</span>
+        </div>
+        <div class="hero-stat">
+          <strong>{{ stats.internships|add:stats.jobs }}</strong>
+          <span>Active Internships &amp; Jobs</span>
+        </div>
+        <div class="hero-stat">
+          <strong>{{ stats.skills }}</strong>
+          <span>Mapped Technical Skills</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="grid-3 mb-3">
+  <div class="card card-hover">
+    <span class="badge badge-indigo mb-1">For Students</span>
+    <h3 class="card-title">Smart Skill Mapping &amp; Gap Analyzer</h3>
+    <p class="small muted mt-1">
+      Build your technical skill matrix, attach verified certifications, upload your PDF resume,
+      and instantly see your Skill Match % and missing skills for every internship &amp; job.
+    </p>
+  </div>
+  <div class="card card-hover">
+    <span class="badge badge-teal mb-1">For Industry Partners</span>
+    <h3 class="card-title">Ranked Shortlisting &amp; Talent Discovery</h3>
+    <p class="small muted mt-1">
+      Publish internships and placement drives with required skill stacks, automatically rank
+      applicants by weighted Skill Match % and CGPA, schedule interviews, and review PDF resumes.
+    </p>
+  </div>
+  <div class="card card-hover">
+    <span class="badge badge-emerald mb-1">For University Admin</span>
+    <h3 class="card-title">Placement Governance &amp; Analytics</h3>
+    <p class="small muted mt-1">
+      Verify industry partners, monitor branch-wise placement progress, inspect campus skill
+      shortages vs. industry demand, and export downloadable CSV placement reports.
+    </p>
+  </div>
+</section>
+
+<section class="grid-2 mb-3">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Featured Internships</h2>
+      <a href="{% url 'opportunities:list' %}?type=internship" class="small">View all &rarr;</a>
+    </div>
+    {% if featured_internships %}
+      <div class="form-grid">
+        {% for item in featured_internships %}
+          <div style="padding:0.85rem;border:1px solid var(--border);border-radius:12px;">
+            <div class="flex-between">
+              <strong><a href="{% url 'opportunities:internship_detail' item.pk %}">{{ item.title }}</a></strong>
+              <span class="badge badge-teal">&#8377;{{ item.stipend_per_month }}/mo</span>
+            </div>
+            <div class="small muted mt-1">{{ item.company.company_name }} &bull; {{ item.location }} &bull; {{ item.duration_months }} mos</div>
+            <div class="pills-wrap mt-1">
+              {% for sk in item.required_skills.all|slice:":4" %}
+                <span class="skill-pill">{{ sk.name }}</span>
+              {% endfor %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="small muted">No active internships yet.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Featured Placement Jobs</h2>
+      <a href="{% url 'opportunities:list' %}?type=job" class="small">View all &rarr;</a>
+    </div>
+    {% if featured_jobs %}
+      <div class="form-grid">
+        {% for item in featured_jobs %}
+          <div style="padding:0.85rem;border:1px solid var(--border);border-radius:12px;">
+            <div class="flex-between">
+              <strong><a href="{% url 'opportunities:job_detail' item.pk %}">{{ item.title }}</a></strong>
+              <span class="badge badge-indigo">{{ item.salary_lpa }} LPA</span>
+            </div>
+            <div class="small muted mt-1">{{ item.company.company_name }} &bull; {{ item.location }} &bull; Min CGPA {{ item.min_cgpa }}</div>
+            <div class="pills-wrap mt-1">
+              {% for sk in item.required_skills.all|slice:":4" %}
+                <span class="skill-pill">{{ sk.name }}</span>
+              {% endfor %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="small muted">No active placement jobs yet.</p>
+    {% endif %}
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Live Academia–Industry Skill Demand vs. Campus Supply</h2>
+      <p class="small muted" style="margin:0.15rem 0 0;">Real-time snapshot of top technical skills requested across open roles.</p>
+    </div>
+    {% if user.is_authenticated %}
+      <a href="{% url 'skills:campus_analytics' %}" class="btn btn-sm btn-outline">Full Skill Analytics</a>
+    {% endif %}
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Skill</th>
+          <th>Category</th>
+          <th>Open Roles Demand</th>
+          <th>Student Supply</th>
+          <th>Alignment Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in skill_analytics %}
+          <tr>
+            <td><strong>{{ row.skill.name }}</strong></td>
+            <td class="muted">{{ row.skill.get_category_display }}</td>
+            <td>{{ row.demand_count }} roles</td>
+            <td>{{ row.supply_count }} students</td>
+            <td><span class="badge badge-{{ row.tone }}">{{ row.status }}</span></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="muted">No skill mapping data available yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

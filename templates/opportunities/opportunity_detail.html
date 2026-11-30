@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block title %}{{ opportunity.title }} | {{ portal_title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="flex-gap mb-1">
+      <span class="badge {% if opp_kind == 'internship' %}badge-teal{% else %}badge-indigo{% endif %}">{{ opp_kind|title }}</span>
+      <span class="badge badge-slate">{{ opportunity.get_work_mode_display }}</span>
+      {% if opportunity.is_open %}
+        <span class="badge badge-emerald">Open ({{ opportunity.days_left }} days left)</span>
+      {% else %}
+        <span class="badge badge-rose">Closed</span>
+      {% endif %}
+    </div>
+    <h1>{{ opportunity.title }}</h1>
+    <p class="page-subtitle">
+      <a href="{% url 'profiles:company_detail' opportunity.company.pk %}"><strong>{{ opportunity.company.company_name }}</strong></a>
+      &bull; {{ opportunity.location }} &bull; {{ opportunity.openings }} openings
+    </p>
+  </div>
+  <a href="{% url 'opportunities:list' %}" class="btn btn-outline">&larr; Back to Listings</a>
+</div>
+
+<div class="grid-main-side">
+  <div class="form-grid">
+    <div class="card">
+      <h2 class="card-title mb-2">Role Overview &amp; Compensation</h2>
+      <div class="grid-3 mb-2" style="background:var(--surface-alt);padding:0.9rem;border-radius:12px;border:1px solid var(--border);">
+        {% if opp_kind == 'internship' %}
+          <div><div class="small muted">Monthly Stipend</div><strong>&#8377;{{ opportunity.stipend_per_month }}/mo</strong></div>
+          <div><div class="small muted">Duration</div><strong>{{ opportunity.duration_months }} Months</strong></div>
+          <div><div class="small muted">PPO Conversion</div><strong>{% if opportunity.ppo_possible %}Available{% else %}No{% endif %}</strong></div>
+        {% else %}
+          <div><div class="small muted">Annual Package (CTC)</div><strong>{{ opportunity.salary_lpa }} LPA</strong></div>
+          <div><div class="small muted">Job Type</div><strong>{{ opportunity.get_job_type_display }}</strong></div>
+          <div><div class="small muted">Experience</div><strong>{{ opportunity.experience_required }}</strong></div>
+        {% endif %}
+      </div>
+
+      <h3 style="font-size:0.96rem;margin:1rem 0 0.4rem;">Description</h3>
+      <p class="muted">{{ opportunity.description|linebreaksbr }}</p>
+
+      {% if opportunity.responsibilities %}
+        <h3 style="font-size:0.96rem;margin:1rem 0 0.4rem;">Key Responsibilities</h3>
+        <p class="muted">{{ opportunity.responsibilities|linebreaksbr }}</p>
+      {% endif %}
+
+      <div class="small muted mt-2">
+        <strong>Eligibility:</strong> Minimum CGPA {{ opportunity.min_cgpa }} &bull; {{ opportunity.eligible_branches }} &bull; Deadline {{ opportunity.application_deadline|date:"d M Y" }}
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title mb-2">Required &amp; Preferred Skills</h2>
+      <div class="mb-2">
+        <div class="small muted mb-1">Core Required Skills</div>
+        <div class="pills-wrap">
+          {% if match %}
+            {% for item in match.matched_required %}
+              <span class="skill-pill matched">&#10003; {{ item.skill.name }} ({{ item.proficiency_label }})</span>
+            {% endfor %}
+            {% for sk in match.missing_required %}
+              <span class="skill-pill missing">Missing: {{ sk.name }}</span>
+            {% endfor %}
+          {% else %}
+            {% for sk in opportunity.required_skills.all %}
+              <span class="skill-pill">{{ sk.name }}</span>
+            {% endfor %}
+          {% endif %}
+        </div>
+      </div>
+
+      {% if opportunity.preferred_skills.all %}
+        <div>
+          <div class="small muted mb-1">Preferred Bonus Skills</div>
+          <div class="pills-wrap">
+            {% for sk in opportunity.preferred_skills.all %}
+              <span class="skill-pill">{{ sk.name }}</span>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="form-grid">
+    {% if user.is_authenticated and user.is_student and match %}
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">Your Skill Fit Analysis</h3>
+          <span class="badge badge-{{ match.tone }}">{{ match.label }}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:1rem;" class="mb-2">
+          {% include "partials/match_ring.html" with score=match.score tone=match.tone %}
+          <div class="small">
+            <div><strong>{{ match.matched_required_count }} / {{ match.total_required }}</strong> core skills matched</div>
+            <div class="mt-1">
+              {% if match.cgpa_eligible %}
+                <span class="badge badge-emerald">CGPA Eligible ({{ student.cgpa }} &ge; {{ opportunity.min_cgpa }})</span>
+              {% else %}
+                <span class="badge badge-rose">Below Min CGPA ({{ student.cgpa }} &lt; {{ opportunity.min_cgpa }})</span>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+
+        {% if existing_app %}
+          <div class="alert alert-info" style="margin-bottom:0.75rem;">
+            <div>
+              <strong>Application Status: {{ existing_app.get_status_display }}</strong>
+              <div class="small">Applied on {{ existing_app.applied_at|date:"d M Y" }} (Match: {{ existing_app.match_score_snapshot }}%)</div>
+            </div>
+          </div>
+          <a href="{% url 'opportunities:my_applications' %}" class="btn btn-outline" style="width:100%;">Track in My Applications</a>
+        {% elif opportunity.is_open %}
+          {% if not student.resume %}
+            <div class="alert alert-warning mb-2">
+              <span class="small">Tip: Upload your PDF resume in your profile so recruiters can review it immediately.</span>
+            </div>
+          {% endif %}
+          <form method="post" action="{% if opp_kind == 'internship' %}{% url 'opportunities:apply_internship' opportunity.pk %}{% else %}{% url 'opportunities:apply_job' opportunity.pk %}{% endif %}" class="form-grid">
+            {% csrf_token %}
+            <div class="field">
+              <label for="{{ apply_form.cover_note.id_for_label }}">Application Note (Optional)</label>
+              {{ apply_form.cover_note }}
+            </div>
+            <button type="submit" class="btn btn-primary" {% if not match.cgpa_eligible %}disabled title="CGPA below minimum requirement"{% endif %}>
+              Submit Application
+            </button>
+          </form>
+        {% else %}
+          <div class="alert alert-error">Applications for this role are currently closed.</div>
+        {% endif %}
+      </div>
+    {% elif not user.is_authenticated %}
+      <div class="card">
+        <h3 class="card-title">Ready to Apply?</h3>
+        <p class="small muted">Sign in as a Student to calculate your personalized Skill Match % and submit your application.</p>
+        <div class="flex-gap">
+          <a href="{% url 'accounts:login' %}?next={{ request.path }}" class="btn btn-primary">Sign In</a>
+          <a href="{% url 'accounts:register' %}?role=student" class="btn btn-outline">Student Sign Up</a>
+        </div>
+      </div>
+    {% endif %}
+
+    <div class="card">
+      <h3 class="card-title mb-1">About {{ opportunity.company.company_name }}</h3>
+      <div class="small muted mb-1">{{ opportunity.company.industry_type }} &bull; {{ opportunity.company.headquarters }}</div>
+      <p class="small muted">{{ opportunity.company.description|truncatewords:38 }}</p>
+      <a href="{% url 'profiles:company_detail' opportunity.company.pk %}" class="btn btn-sm btn-outline">View Company Profile</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

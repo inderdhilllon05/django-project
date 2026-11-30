@@ -1,0 +1,103 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}{{ portal_title }}{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/portal.css' %}">
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="{% url 'dashboard:landing' %}" class="brand">
+        <span class="brand-mark">SB</span>
+        <span>
+          SkillBridge Portal
+          <span class="brand-sub">Academia–Industry Collaboration</span>
+        </span>
+      </a>
+
+      <button class="nav-toggle" type="button" data-nav-toggle aria-label="Toggle Menu">&#9776; Menu</button>
+
+      <div class="nav-collapse" data-nav-collapse style="display:flex;align-items:center;justify-content:space-between;flex:1;gap:1rem;">
+        <nav class="nav-links">
+          {% if user.is_authenticated %}
+            <a href="{% url 'dashboard:home' %}" class="nav-link {% if request.resolver_match.app_name == 'dashboard' and request.resolver_match.url_name != 'landing' %}active{% endif %}">Dashboard</a>
+            <a href="{% url 'opportunities:list' %}" class="nav-link {% if request.resolver_match.url_name == 'list' %}active{% endif %}">Internships &amp; Jobs</a>
+
+            {% if user.is_student %}
+              <a href="{% url 'skills:matrix' %}" class="nav-link {% if request.resolver_match.url_name == 'matrix' %}active{% endif %}">Skill Matrix</a>
+              <a href="{% url 'skills:gap_explorer' %}" class="nav-link {% if request.resolver_match.url_name == 'gap_explorer' %}active{% endif %}">Gap Analyzer</a>
+              <a href="{% url 'opportunities:my_applications' %}" class="nav-link {% if request.resolver_match.url_name == 'my_applications' %}active{% endif %}">Applications</a>
+              <a href="{% url 'profiles:edit_student_profile' %}" class="nav-link {% if request.resolver_match.url_name == 'edit_student_profile' %}active{% endif %}">Profile &amp; Resume</a>
+            {% elif user.is_company %}
+              <a href="{% url 'opportunities:company_applications' %}" class="nav-link {% if request.resolver_match.url_name == 'company_applications' %}active{% endif %}">Applicants</a>
+              <a href="{% url 'opportunities:talent_search' %}" class="nav-link {% if request.resolver_match.url_name == 'talent_search' %}active{% endif %}">Talent Search</a>
+              <a href="{% url 'profiles:edit_company_profile' %}" class="nav-link {% if request.resolver_match.url_name == 'edit_company_profile' %}active{% endif %}">Company Profile</a>
+            {% elif user.is_portal_admin %}
+              <a href="{% url 'opportunities:talent_search' %}" class="nav-link">Students</a>
+              <a href="{% url 'profiles:company_directory' %}" class="nav-link">Companies</a>
+              <a href="/django-admin/" class="nav-link">Django Admin</a>
+            {% endif %}
+
+            <a href="{% url 'skills:campus_analytics' %}" class="nav-link {% if request.resolver_match.url_name == 'campus_analytics' %}active{% endif %}">Skill Analytics</a>
+            {% if not user.is_portal_admin %}
+              <a href="{% url 'profiles:company_directory' %}" class="nav-link {% if request.resolver_match.url_name == 'company_directory' %}active{% endif %}">Partners</a>
+            {% endif %}
+          {% else %}
+            <a href="{% url 'dashboard:landing' %}" class="nav-link">Home</a>
+            <a href="{% url 'opportunities:list' %}" class="nav-link">Explore Opportunities</a>
+          {% endif %}
+        </nav>
+
+        <div class="nav-actions">
+          {% if user.is_authenticated %}
+            <span class="user-pill">
+              <span>{{ user.full_name }}</span>
+              <span class="role-chip">{{ user.role }}</span>
+            </span>
+            <form method="post" action="{% url 'accounts:logout' %}" style="margin:0;">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-sm btn-ghost-light">Sign Out</button>
+            </form>
+          {% else %}
+            <a href="{% url 'accounts:login' %}" class="btn btn-sm btn-ghost-light">Sign In</a>
+            <a href="{% url 'accounts:register' %}" class="btn btn-sm btn-teal">Get Started</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-wrap">
+    <div class="container">
+      {% if messages %}
+        <div class="alerts-stack">
+          {% for message in messages %}
+            <div class="alert alert-{{ message.tags|default:'info' }}">
+              <span>{{ message }}</span>
+              <button type="button" class="alert-close" data-alert-close aria-label="Close">&times;</button>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>Portal for Academia–Industry Collaboration</strong> &mdash; Skill Mapping, Internships &amp; Placement
+      </div>
+      <div>
+        {{ portal_course }} &bull; Built with Python &amp; Django MVT
+      </div>
+    </div>
+  </footer>
+
+  <script src="{% static 'js/portal.js' %}"></script>
+</body>
+</html>

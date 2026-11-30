@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}My Applications | {{ portal_title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Application Status Tracker</h1>
+    <p class="page-subtitle">Monitor shortlisting progress, scheduled interviews, and company feedback.</p>
+  </div>
+  <a href="{% url 'opportunities:list' %}" class="btn btn-primary">Browse More Roles</a>
+</div>
+
+<form method="get" class="filter-bar">
+  <div class="field" style="max-width:280px;">
+    <label for="id_status">Filter by Status</label>
+    <select id="id_status" name="status">
+      <option value="">All Applications</option>
+      {% for val, label in status_choices %}
+        <option value="{{ val }}" {% if selected_status == val %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button type="submit" class="btn btn-primary">Filter</button>
+  <a href="{% url 'opportunities:my_applications' %}" class="btn btn-outline">Reset</a>
+</form>
+
+<div class="card">
+  {% if applications %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Role &amp; Type</th>
+            <th>Company</th>
+            <th>Skill Match</th>
+            <th>Status</th>
+            <th>Interview / Remarks</th>
+            <th>Applied</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for app in applications %}
+            <tr>
+              <td>
+                {% if app.internship %}
+                  <a href="{% url 'opportunities:internship_detail' app.internship.pk %}"><strong>{{ app.internship.title }}</strong></a>
+                {% else %}
+                  <a href="{% url 'opportunities:job_detail' app.job.pk %}"><strong>{{ app.job.title }}</strong></a>
+                {% endif %}
+                <div class="small muted">{{ app.get_opportunity_type_display }}</div>
+              </td>
+              <td>{{ app.opportunity.company.company_name }}</td>
+              <td><span class="badge badge-indigo">{{ app.match_score_snapshot }}%</span></td>
+              <td>
+                <span class="badge {% if app.status == 'selected' %}badge-emerald{% elif app.status == 'shortlisted' or app.status == 'interview_scheduled' %}badge-indigo{% elif app.status == 'rejected' or app.status == 'withdrawn' %}badge-rose{% else %}badge-slate{% endif %}">
+                  {{ app.get_status_display }}
+                </span>
+              </td>
+              <td class="small">
+                {% if app.interview_date %}
+                  <div><strong>Interview:</strong> {{ app.interview_date|date:"d M Y, h:i A" }}</div>
+                {% endif %}
+                {% if app.company_remarks %}
+                  <div class="muted">{{ app.company_remarks }}</div>
+                {% else %}
+                  <span class="muted">&mdash;</span>
+                {% endif %}
+              </td>
+              <td class="small muted">{{ app.applied_at|date:"d M Y" }}</td>
+              <td>
+                {% if app.status != 'selected' and app.status != 'rejected' and app.status != 'withdrawn' %}
+                  <form method="post" action="{% url 'opportunities:withdraw_application' app.pk %}" style="margin:0;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-danger">Withdraw</button>
+                  </form>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted">No applications found.</p>
+  {% endif %}
+</div>
+{% endblock %}

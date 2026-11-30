@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}{{ company.company_name }} | {{ portal_title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ company.company_name }}</h1>
+    <p class="page-subtitle">{{ company.industry_type }} &bull; {{ company.headquarters|default:"India" }} &bull; {{ company.company_size|default:"Growing Team" }}</p>
+  </div>
+  {% if company.website %}
+    <a href="{{ company.website }}" target="_blank" class="btn btn-outline">Visit Website &rarr;</a>
+  {% endif %}
+</div>
+
+<div class="card mb-3">
+  <h2 class="card-title">About {{ company.company_name }}</h2>
+  <p class="muted mt-1">{{ company.description|default:"No description provided."|linebreaksbr }}</p>
+  <div class="small muted mt-2">
+    Contact: {{ company.contact_person|default:"Campus Recruiting" }} &bull; {{ company.contact_email|default:company.user.email }}
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h2 class="card-title mb-2">Open Internships ({{ internships|length }})</h2>
+    {% for opp in internships %}
+      <div style="padding:0.85rem;border:1px solid var(--border);border-radius:10px;margin-bottom:0.75rem;">
+        <div class="flex-between">
+          <a href="{% url 'opportunities:internship_detail' opp.pk %}"><strong>{{ opp.title }}</strong></a>
+          <span class="badge badge-teal">&#8377;{{ opp.stipend_per_month }}/mo</span>
+        </div>
+        <div class="small muted mt-1">{{ opp.duration_months }} months &bull; Deadline {{ opp.application_deadline|date:"d M Y" }}</div>
+      </div>
+    {% empty %}
+      <p class="small muted">No open internships currently.</p>
+    {% endfor %}
+  </div>
+
+  <div class="card">
+    <h2 class="card-title mb-2">Open Placement Jobs ({{ jobs|length }})</h2>
+    {% for opp in jobs %}
+      <div style="padding:0.85rem;border:1px solid var(--border);border-radius:10px;margin-bottom:0.75rem;">
+        <div class="flex-between">
+          <a href="{% url 'opportunities:job_detail' opp.pk %}"><strong>{{ opp.title }}</strong></a>
+          <span class="badge badge-indigo">{{ opp.salary_lpa }} LPA</span>
+        </div>
+        <div class="small muted mt-1">{{ opp.get_job_type_display }} &bull; Deadline {{ opp.application_deadline|date:"d M Y" }}</div>
+      </div>
+    {% empty %}
+      <p class="small muted">No open placement jobs currently.</p>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

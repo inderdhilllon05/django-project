@@ -1,0 +1,279 @@
+{% extends "base.html" %}
+{% block title %}University Admin Dashboard | {{ portal_title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>University Placement &amp; Collaboration Control Center</h1>
+    <p class="page-subtitle">Monitor student skill readiness, verify industry partners, govern listings, and export placement reports.</p>
+  </div>
+  <div class="flex-gap">
+    <a href="{% url 'dashboard:export_placements_csv' %}" class="btn btn-teal">Export Placement CSV</a>
+    <a href="{% url 'dashboard:export_skills_csv' %}" class="btn btn-outline">Export Skill Analytics CSV</a>
+    <a href="/django-admin/" class="btn btn-primary">Django Admin</a>
+  </div>
+</div>
+
+<div class="grid-4 mb-3">
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Total Students</div>
+      <div class="kpi-value">{{ kpis.total_students }}</div>
+      <div class="kpi-note">{{ kpis.placed_students }} placed &bull; {{ kpis.interning_students }} interning</div>
+    </div>
+    <div class="kpi-icon tone-indigo">ST</div>
+  </div>
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Placement Rate</div>
+      <div class="kpi-value">{{ kpis.placement_rate }}%</div>
+      <div class="kpi-note">{{ kpis.selected_applications }} total offers</div>
+    </div>
+    <div class="kpi-icon tone-emerald">PL</div>
+  </div>
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Industry Partners</div>
+      <div class="kpi-value">{{ kpis.approved_companies }}/{{ kpis.total_companies }}</div>
+      <div class="kpi-note">Verified companies</div>
+    </div>
+    <div class="kpi-icon tone-teal">CO</div>
+  </div>
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Active Drives</div>
+      <div class="kpi-value">{{ kpis.open_internships|add:kpis.open_jobs }}</div>
+      <div class="kpi-note">{{ kpis.total_applications }} applications submitted</div>
+    </div>
+    <div class="kpi-icon tone-amber">DR</div>
+  </div>
+</div>
+
+<div class="grid-2 mb-3">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Branch-Wise Academic &amp; Placement Summary</h2>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Branch</th>
+            <th>Students</th>
+            <th>Placed</th>
+            <th>Avg CGPA</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in branch_summary %}
+            <tr>
+              <td><strong>{{ row.branch }}</strong></td>
+              <td>{{ row.total }}</td>
+              <td><span class="badge badge-emerald">{{ row.placed }}</span></td>
+              <td>{{ row.avg_cgpa|floatformat:2 }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="4" class="muted">No student records yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Add Master Skill to Catalog</h2>
+      <a href="{% url 'skills:campus_analytics' %}" class="small">Full Analytics &rarr;</a>
+    </div>
+    <form method="post" action="{% url 'skills:admin_add_skill' %}" class="form-grid">
+      {% csrf_token %}
+      <div class="form-row-2">
+        <div class="field">
+          <label for="{{ skill_form.name.id_for_label }}">Skill Name</label>
+          {{ skill_form.name }}
+        </div>
+        <div class="field">
+          <label for="{{ skill_form.category.id_for_label }}">Category</label>
+          {{ skill_form.category }}
+        </div>
+      </div>
+      <div class="form-row-2">
+        <div class="field">
+          <label for="{{ skill_form.demand_weight.id_for_label }}">Industry Weight (1-5)</label>
+          {{ skill_form.demand_weight }}
+        </div>
+        <div class="field">
+          <label for="{{ skill_form.description.id_for_label }}">Short Description</label>
+          {{ skill_form.description }}
+        </div>
+      </div>
+      <button type="submit" class="btn btn-sm btn-primary" style="justify-self:start;">Add Skill to Catalog</button>
+    </form>
+  </div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-header">
+    <h2 class="card-title">Industry Partner Verification &amp; Management</h2>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Company</th>
+          <th>Industry</th>
+          <th>Contact</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for comp in companies %}
+          <tr>
+            <td>
+              <a href="{% url 'profiles:company_detail' comp.pk %}"><strong>{{ comp.company_name }}</strong></a>
+              <div class="small muted">{{ comp.headquarters|default:"India" }}</div>
+            </td>
+            <td>{{ comp.industry_type }}</td>
+            <td class="small">{{ comp.contact_email|default:comp.user.email }}</td>
+            <td>
+              <span class="badge {% if comp.is_approved %}badge-emerald{% else %}badge-amber{% endif %}">
+                {% if comp.is_approved %}Verified{% else %}Pending / Suspended{% endif %}
+              </span>
+            </td>
+            <td>
+              <form method="post" action="{% url 'dashboard:admin_toggle_company' comp.pk %}" style="margin:0;">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm {% if comp.is_approved %}btn-danger{% else %}btn-teal{% endif %}">
+                  {% if comp.is_approved %}Suspend{% else %}Approve{% endif %}
+                </button>
+              </form>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="muted">No companies registered yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="grid-2 mb-3">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Recent Internship Listings Moderation</h2>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Internship</th>
+            <th>Company</th>
+            <th>Approval</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for opp in internships %}
+            <tr>
+              <td><a href="{% url 'opportunities:internship_detail' opp.pk %}"><strong>{{ opp.title }}</strong></a></td>
+              <td class="small">{{ opp.company.company_name }}</td>
+              <td>
+                <span class="badge {% if opp.is_approved %}badge-emerald{% else %}badge-rose{% endif %}">
+                  {% if opp.is_approved %}Approved{% else %}Hidden{% endif %}
+                </span>
+              </td>
+              <td>
+                <form method="post" action="{% url 'dashboard:admin_toggle_opportunity' 'internship' opp.pk %}" style="margin:0;">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-outline">{% if opp.is_approved %}Unapprove{% else %}Approve{% endif %}</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Recent Placement Job Moderation</h2>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Job Role</th>
+            <th>Company</th>
+            <th>Approval</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for opp in jobs %}
+            <tr>
+              <td><a href="{% url 'opportunities:job_detail' opp.pk %}"><strong>{{ opp.title }}</strong></a></td>
+              <td class="small">{{ opp.company.company_name }}</td>
+              <td>
+                <span class="badge {% if opp.is_approved %}badge-emerald{% else %}badge-rose{% endif %}">
+                  {% if opp.is_approved %}Approved{% else %}Hidden{% endif %}
+                </span>
+              </td>
+              <td>
+                <form method="post" action="{% url 'dashboard:admin_toggle_opportunity' 'job' opp.pk %}" style="margin:0;">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-outline">{% if opp.is_approved %}Unapprove{% else %}Approve{% endif %}</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Registered User Accounts</h2>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Username / Email</th>
+          <th>Role</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+          <tr>
+            <td><strong>{{ u.full_name }}</strong></td>
+            <td class="small">{{ u.username }} &bull; {{ u.email }}</td>
+            <td><span class="badge badge-indigo">{{ u.get_role_display }}</span></td>
+            <td>
+              <span class="badge {% if u.is_active %}badge-emerald{% else %}badge-rose{% endif %}">
+                {% if u.is_active %}Active{% else %}Disabled{% endif %}
+              </span>
+            </td>
+            <td>
+              {% if u != request.user %}
+                <form method="post" action="{% url 'dashboard:admin_toggle_user' u.pk %}" style="margin:0;">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-outline">{% if u.is_active %}Disable{% else %}Enable{% endif %}</button>
+                </form>
+              {% else %}
+                <span class="small muted">Current Admin</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

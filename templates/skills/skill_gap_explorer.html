@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Skill Gap Analyzer | {{ portal_title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Smart Skill Gap Analyzer</h1>
+    <p class="page-subtitle">Compare your technical skill matrix against every live internship and placement drive.</p>
+  </div>
+  <div class="flex-gap">
+    <a href="{% url 'skills:gap_explorer' %}?filter=all" class="btn btn-sm {% if filter_mode == 'all' %}btn-primary{% else %}btn-outline{% endif %}">All Roles</a>
+    <a href="{% url 'skills:gap_explorer' %}?filter=ready" class="btn btn-sm {% if filter_mode == 'ready' %}btn-primary{% else %}btn-outline{% endif %}">60%+ Ready</a>
+    <a href="{% url 'skills:gap_explorer' %}?filter=gap" class="btn btn-sm {% if filter_mode == 'gap' %}btn-primary{% else %}btn-outline{% endif %}">Has Skill Gaps</a>
+    <a href="{% url 'skills:matrix' %}" class="btn btn-sm btn-teal">Update My Skills</a>
+  </div>
+</div>
+
+{% if readiness.recommended_skills %}
+<div class="card mb-3">
+  <div class="card-header">
+    <h2 class="card-title">Priority Upskilling Roadmap</h2>
+    <span class="badge badge-indigo">Readiness Score: {{ readiness.readiness_score }}%</span>
+  </div>
+  <div class="grid-3">
+    {% for rec in readiness.recommended_skills %}
+      <div style="padding:0.85rem;border:1px solid var(--border);border-radius:12px;background:var(--surface-alt);">
+        <div class="flex-between">
+          <strong>{{ rec.skill.name }}</strong>
+          <span class="badge badge-rose">Needed in {{ rec.unlock_count }} roles</span>
+        </div>
+        <div class="small muted mt-1">{{ rec.skill.get_category_display }}</div>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<div class="form-grid">
+  {% for item in analyzed %}
+    {% with opp=item.opportunity m=item.match %}
+    <div class="card card-hover" style="display:flex;align-items:center;justify-content:space-between;gap:1.25rem;flex-wrap:wrap;">
+      <div style="flex:1;min-width:260px;">
+        <div class="flex-gap mb-1">
+          <span class="badge {% if opp.opportunity_type == 'internship' %}badge-teal{% else %}badge-indigo{% endif %}">{{ opp.opportunity_type|title }}</span>
+          <span class="badge badge-{{ m.tone }}">{{ m.label }}</span>
+          {% if m.cgpa_eligible %}
+            <span class="badge badge-emerald">CGPA Eligible</span>
+          {% else %}
+            <span class="badge badge-rose">Requires {{ opp.min_cgpa }} CGPA</span>
+          {% endif %}
+        </div>
+        <h3 style="margin:0.2rem 0;">
+          {% if opp.opportunity_type == 'internship' %}
+            <a href="{% url 'opportunities:internship_detail' opp.pk %}">{{ opp.title }}</a>
+          {% else %}
+            <a href="{% url 'opportunities:job_detail' opp.pk %}">{{ opp.title }}</a>
+          {% endif %}
+        </h3>
+        <div class="small muted mb-2">{{ opp.company.company_name }} &bull; {{ opp.location }} &bull; Deadline {{ opp.application_deadline|date:"d M Y" }}</div>
+        <div class="pills-wrap">
+          {% for matched in m.matched_required %}
+            <span class="skill-pill matched">&#10003; {{ matched.skill.name }} ({{ matched.proficiency_label }})</span>
+          {% endfor %}
+          {% for missing in m.missing_required %}
+            <span class="skill-pill missing">Missing: {{ missing.name }}</span>
+          {% endfor %}
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:1rem;">
+        {% include "partials/match_ring.html" with score=m.score tone=m.tone %}
+        {% if opp.opportunity_type == 'internship' %}
+          <a href="{% url 'opportunities:internship_detail' opp.pk %}" class="btn btn-sm btn-primary">Inspect &amp; Apply</a>
+        {% else %}
+          <a href="{% url 'opportunities:job_detail' opp.pk %}" class="btn btn-sm btn-primary">Inspect &amp; Apply</a>
+        {% endif %}
+      </div>
+    </div>
+    {% endwith %}
+  {% empty %}
+    <div class="card"><p class="muted">No opportunities match the selected filter.</p></div>
+  {% endfor %}
+</div>
+{% endblock %}

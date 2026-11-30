@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Applicant Shortlisting | {{ portal_title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Smart Candidate Ranking &amp; Shortlisting</h1>
+    <p class="page-subtitle">Applicants are ranked automatically by Skill Match % and CGPA across your posted roles.</p>
+  </div>
+  <a href="{% url 'dashboard:company_dashboard' %}" class="btn btn-outline">&larr; Company Dashboard</a>
+</div>
+
+<form method="get" class="filter-bar">
+  <div class="field">
+    <label for="id_posting">Filter by Posting</label>
+    <select id="id_posting" name="posting">
+      <option value="">All Company Postings</option>
+      {% for item in company_internships %}
+        <option value="internship-{{ item.pk }}" {% if selected_posting == "internship-"|add:item.pk|stringformat:"s" %}selected{% endif %}>
+          Internship: {{ item.title }}
+        </option>
+      {% endfor %}
+      {% for item in company_jobs %}
+        <option value="job-{{ item.pk }}" {% if selected_posting == "job-"|add:item.pk|stringformat:"s" %}selected{% endif %}>
+          Job: {{ item.title }}
+        </option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="id_status">Filter by Status</label>
+    <select id="id_status" name="status">
+      <option value="">All Statuses</option>
+      {% for val, label in status_choices %}
+        <option value="{{ val }}" {% if selected_status == val %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button type="submit" class="btn btn-primary">Filter</button>
+  <a href="{% url 'opportunities:company_applications' %}" class="btn btn-outline">Reset</a>
+</form>
+
+<div class="form-grid">
+  {% for row in ranked_rows %}
+    {% with app=row.application m=row.match rf=row.review_form %}
+    <div class="card">
+      <div class="grid-main-side" style="align-items:center;">
+        <div>
+          <div class="flex-gap mb-1">
+            <span class="badge {% if app.opportunity_type == 'internship' %}badge-teal{% else %}badge-indigo{% endif %}">
+              {{ app.get_opportunity_type_display }}: {{ app.opportunity.title }}
+            </span>
+            <span class="badge badge-{{ m.tone }}">{{ m.score }}% Match</span>
+            <span class="badge badge-slate">CGPA {{ app.student.cgpa }}</span>
+          </div>
+
+          <h3 style="margin:0.25rem 0;">
+            <a href="{% url 'profiles:student_detail' app.student.pk %}">{{ app.student.user.full_name }}</a>
+            <span class="small muted">({{ app.student.roll_number }})</span>
+          </h3>
+          <div class="small muted mb-2">
+            {{ app.student.course }} &bull; {{ app.student.branch }} &bull; Applied {{ app.applied_at|date:"d M Y" }}
+          </div>
+
+          <div class="pills-wrap mb-2">
+            {% for matched in m.matched_required %}
+              <span class="skill-pill matched">&#10003; {{ matched.skill.name }}</span>
+            {% endfor %}
+            {% for missing in m.missing_required %}
+              <span class="skill-pill missing">Missing: {{ missing.name }}</span>
+            {% endfor %}
+          </div>
+
+          {% if app.cover_note %}
+            <p class="small muted" style="margin:0 0 0.65rem;"><strong>Candidate Note:</strong> {{ app.cover_note }}</p>
+          {% endif %}
+
+          <div class="flex-gap">
+            <a href="{% url 'profiles:student_detail' app.student.pk %}" class="btn btn-sm btn-outline">View Portfolio</a>
+            {% if app.student.resume %}
+              <a href="{% url 'profiles:download_resume' app.student.pk %}" class="btn btn-sm btn-teal" target="_blank">Open PDF Resume</a>
+            {% else %}
+              <span class="small muted">No PDF resume uploaded</span>
+            {% endif %}
+          </div>
+        </div>
+
+        <form method="post" action="{% url 'opportunities:review_application' app.pk %}" class="form-grid" style="background:var(--surface-alt);padding:1rem;border-radius:12px;border:1px solid var(--border);">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <div class="field">
+            <label>Application Decision</label>
+            {{ rf.status }}
+          </div>
+          <div class="field">
+            <label>Interview Date &amp; Time (Optional)</label>
+            {{ rf.interview_date }}
+          </div>
+          <div class="field">
+            <label>Remarks / Interview Link</label>
+            {{ rf.company_remarks }}
+          </div>
+          <button type="submit" class="btn btn-sm btn-primary">Save Review</button>
+        </form>
+      </div>
+    </div>
+    {% endwith %}
+  {% empty %}
+    <div class="card"><p class="muted">No applications found for your selected filters.</p></div>
+  {% endfor %}
+</div>
+{% endblock %}

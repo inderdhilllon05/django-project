@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Campus Talent Discovery | {{ portal_title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Campus Talent &amp; Skill Discovery</h1>
+    <p class="page-subtitle">Search verified students by technical skill stack, academic branch, and minimum CGPA.</p>
+  </div>
+</div>
+
+<form method="get" class="filter-bar">
+  <div class="field" style="flex:2 1 200px;">
+    <label for="id_q">Name, Roll No, or Skill</label>
+    <input type="text" id="id_q" name="q" value="{{ query }}" placeholder="e.g., Django, React, 12300693...">
+  </div>
+  <div class="field">
+    <label for="id_branch">Branch</label>
+    <select id="id_branch" name="branch">
+      <option value="">All Branches</option>
+      {% for val, label in branches %}
+        <option value="{{ val }}" {% if selected_branch == val %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="id_skill">Has Skill</label>
+    <select id="id_skill" name="skill">
+      <option value="">Any Skill</option>
+      {% for sk in skills %}
+        <option value="{{ sk.id }}" {% if selected_skill == sk.id|stringformat:"s" %}selected{% endif %}>{{ sk.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="field" style="max-width:130px;">
+    <label for="id_cgpa">Min CGPA</label>
+    <input type="number" step="0.1" min="0" max="10" id="id_cgpa" name="min_cgpa" value="{{ min_cgpa }}" placeholder="7.0">
+  </div>
+  <button type="submit" class="btn btn-primary">Search</button>
+  <a href="{% url 'opportunities:talent_search' %}" class="btn btn-outline">Reset</a>
+</form>
+
+<div class="grid-3">
+  {% for student in students %}
+    <div class="card card-hover" style="display:flex;flex-direction:column;justify-content:space-between;gap:0.8rem;">
+      <div>
+        <div class="flex-between mb-1">
+          <span class="badge badge-indigo">CGPA {{ student.cgpa }}</span>
+          <span class="badge badge-slate">{{ student.get_placement_status_display }}</span>
+        </div>
+        <h3 class="card-title"><a href="{% url 'profiles:student_detail' student.pk %}">{{ student.user.full_name }}</a></h3>
+        <div class="small muted">{{ student.roll_number }} &bull; {{ student.branch }}</div>
+        <p class="small muted mt-1">{{ student.headline|default:"Computer Science Student"|truncatewords:14 }}</p>
+        <div class="pills-wrap mt-1">
+          {% for link in student.student_skills.all|slice:":6" %}
+            <span class="skill-pill {% if link.is_verified %}verified{% endif %}">{{ link.skill.name }}</span>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="flex-between" style="padding-top:0.7rem;border-top:1px solid var(--border);">
+        <a href="{% url 'profiles:student_detail' student.pk %}" class="btn btn-sm btn-primary">View Portfolio</a>
+        {% if student.resume %}
+          <a href="{% url 'profiles:download_resume' student.pk %}" class="btn btn-sm btn-outline" target="_blank">PDF Resume</a>
+        {% endif %}
+      </div>
+    </div>
+  {% empty %}
+    <div class="card" style="grid-column:1/-1;"><p class="muted">No students matched your search criteria.</p></div>
+  {% endfor %}
+</div>
+{% endblock %}

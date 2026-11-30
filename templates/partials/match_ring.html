@@ -1,0 +1,19 @@
+{# Expects score (0-100) and optional tone ('emerald'|'indigo'|'amber'|'rose') #}
+<div class="match-ring" title="{{ score }}% Skill Match">
+  <svg width="72" height="72" viewBox="0 0 72 72">
+    <circle cx="36" cy="36" r="29" fill="none" stroke="#e2e8f0" stroke-width="7"></circle>
+    <circle
+      cx="36"
+      cy="36"
+      r="29"
+      fill="none"
+      stroke="{% if tone == 'emerald' %}#059669{% elif tone == 'amber' %}#d97706{% elif tone == 'rose' %}#e11d48{% else %}#4f46e5{% endif %}"
+      stroke-width="7"
+      stroke-linecap="round"
+      stroke-dasharray="182.2"
+      stroke-dashoffset="{{ score|default:0 }}"
+      style="stroke-dashoffset: calc(182.2 - (182.2 * {{ score|default:0 }} / 100));"
+    ></circle>
+  </svg>
+  <span class="match-ring-text">{{ score }}%</span>
+</div>

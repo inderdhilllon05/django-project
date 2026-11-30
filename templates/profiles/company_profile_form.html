@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Company Profile | {{ portal_title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Company &amp; Industry Partner Profile</h1>
+    <p class="page-subtitle">Present your engineering culture and hiring contact information to university students.</p>
+  </div>
+  <a href="{% url 'profiles:company_detail' profile.pk %}" class="btn btn-outline">View Public Profile</a>
+</div>
+
+<div class="card">
+  <form method="post" class="form-grid" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="alert alert-error">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    <div class="form-row-2">
+      <div class="field">
+        <label for="{{ form.company_name.id_for_label }}">Company Name</label>
+        {{ form.company_name }}
+        {% if form.company_name.errors %}<ul class="field-errors">{{ form.company_name.errors }}</ul>{% endif %}
+      </div>
+      <div class="field">
+        <label for="{{ form.industry_type.id_for_label }}">Industry Type</label>
+        {{ form.industry_type }}
+      </div>
+    </div>
+
+    <div class="form-row-2">
+      <div class="field">
+        <label for="{{ form.headquarters.id_for_label }}">Headquarters / City</label>
+        {{ form.headquarters }}
+      </div>
+      <div class="field">
+        <label for="{{ form.company_size.id_for_label }}">Company Size</label>
+        {{ form.company_size }}
+      </div>
+    </div>
+
+    <div class="form-row-2">
+      <div class="field">
+        <label for="{{ form.website.id_for_label }}">Website URL</label>
+        {{ form.website }}
+      </div>
+      <div class="field">
+        <label for="{{ form.contact_person.id_for_label }}">HR / Campus Lead Name</label>
+        {{ form.contact_person }}
+      </div>
+    </div>
+
+    <div class="form-row-2">
+      <div class="field">
+        <label for="{{ form.contact_email.id_for_label }}">Recruitment Email</label>
+        {{ form.contact_email }}
+      </div>
+      <div class="field">
+        <label for="{{ form.contact_phone.id_for_label }}">Contact Phone</label>
+        {{ form.contact_phone }}
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="{{ form.description.id_for_label }}">Company Overview &amp; Hiring Focus</label>
+      {{ form.description }}
+    </div>
+
+    <div class="flex-gap">
+      <button type="submit" class="btn btn-primary">Save Company Profile</button>
+      <a href="{% url 'dashboard:company_dashboard' %}" class="btn btn-outline">Back to Dashboard</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

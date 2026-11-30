@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} | {{ portal_title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ title }}</h1>
+    <p class="page-subtitle">Define required and preferred technical skills so SkillBridge can match qualified students automatically.</p>
+  </div>
+  <a href="{% url 'dashboard:company_dashboard' %}" class="btn btn-outline">&larr; Back to Dashboard</a>
+</div>
+
+<div class="card">
+  <form method="post" class="form-grid" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="alert alert-error">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    {% for field in form %}
+      {% if field.name == 'required_skills' or field.name == 'preferred_skills' %}
+        <div class="field">
+          <div class="flex-between" style="margin-bottom:0.35rem;">
+            <label style="margin:0;">{{ field.label }}</label>
+            <input type="text" placeholder="Filter skills..." data-skill-filter="box-{{ field.name }}" style="width:210px;padding:0.35rem 0.65rem;font-size:0.82rem;">
+          </div>
+          <div class="checkbox-grid" id="box-{{ field.name }}">
+            {{ field }}
+          </div>
+          {% if field.help_text %}<div class="field-help">{{ field.help_text }}</div>{% endif %}
+          {% if field.errors %}<ul class="field-errors">{{ field.errors }}</ul>{% endif %}
+        </div>
+      {% else %}
+        <div class="field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.help_text %}<div class="field-help">{{ field.help_text }}</div>{% endif %}
+          {% if field.errors %}<ul class="field-errors">{{ field.errors }}</ul>{% endif %}
+        </div>
+      {% endif %}
+    {% endfor %}
+
+    <div class="flex-gap">
+      <button type="submit" class="btn btn-primary">Save {{ kind }}</button>
+      <a href="{% url 'dashboard:company_dashboard' %}" class="btn btn-outline">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

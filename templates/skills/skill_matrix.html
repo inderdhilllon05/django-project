@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block title %}Skill Matrix &amp; Certifications | {{ portal_title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Technical Skill Matrix &amp; Certifications</h1>
+    <p class="page-subtitle">Map your proficiency levels and verify skills with certifications to boost your industry match score.</p>
+  </div>
+  <a href="{% url 'skills:gap_explorer' %}" class="btn btn-teal">Open Skill Gap Analyzer &rarr;</a>
+</div>
+
+<div class="grid-main-side">
+  <div>
+    <div class="card mb-3">
+      <div class="card-header">
+        <h2 class="card-title">Your Mapped Skills ({{ student_skills|length }})</h2>
+        <span class="badge badge-indigo">Readiness: {{ readiness.readiness_score }}%</span>
+      </div>
+      {% if student_skills %}
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Skill &amp; Category</th>
+                <th>Proficiency</th>
+                <th>Experience</th>
+                <th>Verification</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for link in student_skills %}
+                <tr>
+                  <td>
+                    <strong>{{ link.skill.name }}</strong>
+                    <div class="small muted">{{ link.skill.get_category_display }}</div>
+                  </td>
+                  <td style="min-width:150px;">
+                    <div class="small" style="margin-bottom:0.25rem;"><strong>{{ link.get_proficiency_display }}</strong> ({{ link.proficiency }}/4)</div>
+                    <div class="progress-track">
+                      <div class="progress-fill" style="width:{{ link.proficiency_percent }}%;"></div>
+                    </div>
+                  </td>
+                  <td class="small">{{ link.years_experience }} yrs</td>
+                  <td>
+                    {% if link.is_verified %}
+                      <span class="badge badge-emerald">Cert Verified</span>
+                    {% else %}
+                      <span class="badge badge-slate">Self-Assessed</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <form method="post" action="{% url 'skills:remove_skill' link.pk %}" style="margin:0;">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-sm btn-danger">Remove</button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="small muted">You haven't added any technical skills yet. Use the form on the right to start mapping your stack!</p>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Certifications ({{ certifications|length }})</h2>
+      </div>
+      {% if certifications %}
+        <div class="form-grid">
+          {% for cert in certifications %}
+            <div style="padding:0.9rem;border:1px solid var(--border);border-radius:12px;">
+              <div class="flex-between">
+                <strong>{{ cert.title }}</strong>
+                <form method="post" action="{% url 'skills:delete_certification' cert.pk %}" style="margin:0;">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                </form>
+              </div>
+              <div class="small muted mt-1">
+                {{ cert.issuing_organization }}
+                {% if cert.issue_date %} &bull; Issued {{ cert.issue_date|date:"M Y" }}{% endif %}
+                {% if cert.credential_id %} &bull; ID: {{ cert.credential_id }}{% endif %}
+              </div>
+              {% if cert.skills.all %}
+                <div class="pills-wrap mt-1">
+                  {% for s in cert.skills.all %}
+                    <span class="skill-pill verified">&#10003; {{ s.name }}</span>
+                  {% endfor %}
+                </div>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="small muted">No certifications added yet. Linking skills to a certification automatically verifies them!</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="form-grid">
+    <div class="card">
+      <h3 class="card-title mb-2">Add or Update Skill</h3>
+      <form method="post" class="form-grid" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="action" value="add_skill">
+        {% if skill_form.non_field_errors %}
+          <div class="alert alert-error">{{ skill_form.non_field_errors }}</div>
+        {% endif %}
+        <div class="field">
+          <label for="{{ skill_form.skill.id_for_label }}">Catalog Skill</label>
+          {{ skill_form.skill }}
+        </div>
+        <div class="field">
+          <label for="{{ skill_form.new_skill_name.id_for_label }}">{{ skill_form.new_skill_name.label }}</label>
+          {{ skill_form.new_skill_name }}
+        </div>
+        <div class="field">
+          <label for="{{ skill_form.new_skill_category.id_for_label }}">{{ skill_form.new_skill_category.label }}</label>
+          {{ skill_form.new_skill_category }}
+        </div>
+        <div class="form-row-2">
+          <div class="field">
+            <label for="{{ skill_form.proficiency.id_for_label }}">Proficiency</label>
+            {{ skill_form.proficiency }}
+          </div>
+          <div class="field">
+            <label for="{{ skill_form.years_experience.id_for_label }}">Years Exp.</label>
+            {{ skill_form.years_experience }}
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary">Save Skill</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h3 class="card-title mb-2">Add Certification</h3>
+      <form method="post" class="form-grid" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="action" value="add_cert">
+        <div class="field">
+          <label for="{{ cert_form.title.id_for_label }}">Certificate Title</label>
+          {{ cert_form.title }}
+        </div>
+        <div class="field">
+          <label for="{{ cert_form.issuing_organization.id_for_label }}">Issuing Organization</label>
+          {{ cert_form.issuing_organization }}
+        </div>
+        <div class="form-row-2">
+          <div class="field">
+            <label for="{{ cert_form.issue_date.id_for_label }}">Issue Date</label>
+            {{ cert_form.issue_date }}
+          </div>
+          <div class="field">
+            <label for="{{ cert_form.credential_id.id_for_label }}">Credential ID</label>
+            {{ cert_form.credential_id }}
+          </div>
+        </div>
+        <div class="field">
+          <label for="{{ cert_form.credential_url.id_for_label }}">Verification URL</label>
+          {{ cert_form.credential_url }}
+        </div>
+        <div class="field">
+          <label>Skills Verified by this Certificate</label>
+          <div class="checkbox-grid" id="cert-skill-box">
+            {{ cert_form.skills }}
+          </div>
+        </div>
+        <button type="submit" class="btn btn-teal">Save Certification</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
